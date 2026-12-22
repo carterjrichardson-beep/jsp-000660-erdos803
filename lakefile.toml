@@ -1,0 +1,12 @@
+name = "erdos803"
+version = "0.1.0"
+defaultTargets = ["Erdos803"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "065356127b1dc0016f66b7283ce0ce2c4055aa55"  # tag v4.35.0-rc2, as used by the verifier workspace
+
+[[lean_lib]]
+name = "Erdos803"
+roots = ["Erdos803.Main"]
