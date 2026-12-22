@@ -3,9 +3,10 @@ The definition in the section marked "Copied verbatim from Formal Conjectures"
 (`SimpleGraph.IsBalanced`) and the statement of `Erdos803.erdos_803` are taken verbatim from
 google-deepmind/formal-conjectures (files
 FormalConjecturesForMathlib/Combinatorics/SimpleGraph/Balanced.lean and
-FormalConjectures/ErdosProblems/803.lean), which carry the following notice:
+FormalConjectures/ErdosProblems/803.lean), which carry the following notice
+(Copyright 2025 for Balanced.lean, Copyright 2026 for 803.lean):
 
-  Copyright 2025 The Formal Conjectures Authors.
+  Copyright 2025-2026 The Formal Conjectures Authors.
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -21,7 +22,12 @@ FormalConjectures/ErdosProblems/803.lean), which carry the following notice:
 
 Everything else in this file (the construction and the proof) is original.
 -/
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.Subgraph
+import Mathlib.Data.Set.Card
 
 /-! ## Copied verbatim from Formal Conjectures -/
 
@@ -138,6 +144,7 @@ lemma card_edgesIn_lt {g : ℕ} (hG : Sparse G g) :
     · have := ih (S.erase w) hcard h (by omega)
       omega
 
+omit [Fintype V] in
 /-- No set `T` with `|T| ≤ g` can have one vertex `u` with at least one neighbour in `T` and all
 other vertices with at least two neighbours in `T`. Proof: follow the path that starts at `u`. -/
 lemma no_bad_set {g : ℕ} (hG : Sparse G g) :
@@ -188,7 +195,7 @@ noncomputable def nbhd (G : SimpleGraph V) (u : V) : ℕ → Finset V
   | r + 1 => nbhd G u r ∪ (nbhd G u r).biUnion (fun w => univ.filter (G.Adj w))
 
 lemma nbhd_mono (u : V) : Monotone (nbhd G u) :=
-  monotone_nat_of_le_succ fun r => subset_union_left
+  monotone_nat_of_le_succ fun _ => subset_union_left
 
 lemma mem_nbhd_self (u : V) (r : ℕ) : u ∈ nbhd G u r :=
   nbhd_mono u (Nat.zero_le r) (by simp [nbhd])
@@ -245,10 +252,12 @@ lemma exists_closed (S : Finset V) {u : V} (hu : u ∈ S) :
 def addEdge (G : SimpleGraph V) (u v : V) : SimpleGraph V :=
   G ⊔ SimpleGraph.fromRel (fun a b => a = u ∧ b = v)
 
+omit [Fintype V] [DecidableEq V] in
 lemma addEdge_adj {u v a b : V} :
     (addEdge G u v).Adj a b ↔ G.Adj a b ∨ (a ≠ b ∧ ((a = u ∧ b = v) ∨ (b = u ∧ a = v))) := by
   simp [addEdge]
 
+omit [Fintype V] [DecidableEq V] in
 lemma filter_addEdge_of_ne {u v w : V} (S : Finset V) (hwu : w ≠ u) (hwv : w ≠ v) :
     S.filter ((addEdge G u v).Adj w) = S.filter (G.Adj w) := by
   ext b
@@ -261,6 +270,7 @@ lemma filter_addEdge_of_ne {u v w : V} (S : Finset V) (hwu : w ≠ u) (hwv : w �
   · rintro ⟨hb, h⟩
     exact ⟨hb, Or.inl h⟩
 
+omit [Fintype V] in
 lemma filter_addEdge_subset_left {u v : V} (S : Finset V) (huv : u ≠ v) :
     S.filter ((addEdge G u v).Adj u) ⊆ insert v (S.filter (G.Adj u)) := by
   intro b hb
@@ -271,6 +281,7 @@ lemma filter_addEdge_subset_left {u v : V} (S : Finset V) (huv : u ≠ v) :
   · exact Or.inl h1
   · exact absurd h2 huv
 
+omit [Fintype V] in
 lemma filter_addEdge_subset_right {u v : V} (S : Finset V) (huv : u ≠ v) :
     S.filter ((addEdge G u v).Adj v) ⊆ insert u (S.filter (G.Adj v)) := by
   intro b hb
@@ -349,6 +360,7 @@ lemma deg_addEdge_le {d : ℕ} {u v : V} (huv : u ≠ v) (hd : ∀ w, deg G w �
   rw [filter_addEdge_of_ne univ hwu hwv]
   exact hd w
 
+omit [Fintype V] [DecidableEq V] in
 lemma sparse_bot (g : ℕ) : Sparse (⊥ : SimpleGraph V) g := by
   intro S hS _
   obtain ⟨w, hw⟩ := hS
@@ -398,6 +410,7 @@ lemma exists_sparse (d g : ℕ) (hg : 1 ≤ g) :
         exact hw
     _ ≤ ∑ w, deg G w := sum_le_sum_of_subset (subset_univ _)
 
+omit [DecidableEq V] in
 lemma sum_deg (G : SimpleGraph V) : ∑ w, deg G w = 2 * G.edgeFinset.card := by
   rw [← sum_degrees_eq_twice_card_edges]
   apply Finset.sum_congr rfl
@@ -413,7 +426,7 @@ lemma subgraph_edges_lt {g : ℕ} (hG : Sparse G g) (H : G.Subgraph) {m : ℕ}
   have hScard : S.card = m := by rw [← hm, Set.ncard_eq_toFinset_card']
   have hsub : H.edgeSet ⊆ ↑(edgesIn G S) := by
     intro e he
-    simp only [edgesIn, coe_filter, mem_edgeFinset, Set.mem_setOf_eq]
+    simp only [edgesIn, coe_filter, mem_edgeFinset, Set.mem_ofPred_eq]
     exact ⟨H.edgeSet_subset he, fun v hv => by
       rw [hS, Set.mem_toFinset]; exact H.mem_verts_of_mem_edge he hv⟩
   have hne : S.Nonempty := card_pos.1 (by omega)
@@ -489,7 +502,7 @@ theorem erdos_803 :
     have hlog : log ((2 ^ k : ℕ) : ℝ) ≤ k := by
       push_cast
       rw [Real.log_pow]
-      have := Real.log_two_lt_d9
+      have := Real.log_le_sub_one_of_pos (x := 2) two_pos
       have : (0 : ℝ) ≤ k := by positivity
       nlinarith
     have hE' : ((k * 2 ^ k : ℕ) : ℝ) ≤ G.edgeFinset.card := by exact_mod_cast hE
